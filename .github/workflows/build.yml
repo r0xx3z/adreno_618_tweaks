@@ -1,4 +1,4 @@
-﻿name: Build Magisk Module
+name: Build Magisk Module
 
 on:
   push:
@@ -16,6 +16,39 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Android NDK
+        uses: nttld/setup-ndk@v1
+        id: setup-ndk
+        with:
+          ndk-version: r27c
+
+      - name: Fetch Zygisk API header
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL -o zygisk/jni/zygisk.hpp \
+            https://raw.githubusercontent.com/topjohnwu/zygisk-module-sample/master/module/jni/zygisk.hpp
+          test -s zygisk/jni/zygisk.hpp
+
+      - name: Build Zygisk module (arm64-v8a + armeabi-v7a)
+        shell: bash
+        env:
+          NDK: ${{ steps.setup-ndk.outputs.ndk-path }}
+        run: |
+          set -euo pipefail
+          for ABI in arm64-v8a armeabi-v7a; do
+            echo "== Building $ABI =="
+            cmake -S zygisk/jni -B "build/$ABI" \
+              -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI="$ABI" \
+              -DANDROID_PLATFORM=android-27 \
+              -DCMAKE_BUILD_TYPE=Release
+            cmake --build "build/$ABI" --config Release -j"$(nproc)"
+            mkdir -p "zygisk/$ABI"
+            cp "build/$ABI/libadrenospoof.so" "zygisk/$ABI.so"
+          done
+          ls -lh zygisk/*.so
 
       - name: Read module metadata
         id: meta
@@ -42,11 +75,13 @@ jobs:
           ZIP="dist/${{ steps.meta.outputs.zip_name }}"
 
           # Package Magisk module contents (root of zip = module root)
-          # Exclude git/CI metadata and build artifacts.
+          # Exclude git/CI metadata, source build dirs and build artifacts.
           zip -r9 "$ZIP" . \
             -x ".git/*" \
             -x ".github/*" \
             -x "dist/*" \
+            -x "build/*" \
+            -x "zygisk/jni/*" \
             -x "*.zip" \
             -x ".gitignore" \
             -x ".gitattributes"
@@ -55,7 +90,7 @@ jobs:
           ls -lh "$ZIP"
           echo ""
           echo "Zip contents:"
-          unzip -l "$ZIP" | sed -n '1,120p'
+          unzip -l "$ZIP" | sed -n '1,160p'
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -63,3 +98,10 @@ jobs:
           name: ${{ steps.meta.outputs.id }}-${{ steps.meta.outputs.version }}
           path: dist/${{ steps.meta.outputs.zip_name }}
           if-no-files-found: error
+
+      - name: Publish release asset
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ steps.meta.outputs.zip_name }}
+          generate_release_notes: true
