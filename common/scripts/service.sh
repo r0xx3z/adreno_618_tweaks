@@ -1,4 +1,4 @@
-#!/system/bin/sh
+﻿#!/system/bin/sh
 until [ "$(getprop sys.boot_completed)" -eq 1 ]; do
   sleep 20
 done
@@ -41,91 +41,77 @@ fi
 
 ## CPU SETTINGS ##
 
-# Online all cores (0-7)
-for i in 0 1 2 3 4 5 6 7; do
-    echo "1" > /sys/devices/system/cpu/cpu$i/online
+# Online all available cores (Adreno 618 devices vary: 6/8 cores)
+for cpu in /sys/devices/system/cpu/cpu[0-9]*; do
+    [ -e "$cpu/online" ] && echo "1" > "$cpu/online" 2>/dev/null
 done
 
-get_max() { cat "/sys/devices/system/cpu/cpu$1/cpufreq/cpuinfo_max_freq" 2>/dev/null; }
-get_min() { cat "/sys/devices/system/cpu/cpu$1/cpufreq/cpuinfo_min_freq" 2>/dev/null; }
+# Build cpuset mask dynamically (max performance)
+CPU_LIST=$(cat /dev/cpuset/top-app/cpus 2>/dev/null)
+[ -z "$CPU_LIST" ] && CPU_LIST=$(cat /dev/cpuset/cpus 2>/dev/null)
+if [ -z "$CPU_LIST" ]; then
+    LAST_CPU=$(ls -d /sys/devices/system/cpu/cpu[0-9]* 2>/dev/null | sed 's/.*cpu//' | sort -n | tail -1)
+    [ -n "$LAST_CPU" ] && CPU_LIST="0-$LAST_CPU" || CPU_LIST="0-7"
+fi
 
-# Detects real limits per cluster
-SILVER_MAX=$(get_max 0); SILVER_MIN=$(get_min 0)
-GOLD_MAX=$(get_max 4);   GOLD_MIN=$(get_min 4)
+# Apply max performance per cpufreq policy (works across Adreno 618 SoC layouts)
+for policy in /sys/devices/system/cpu/cpufreq/policy*; do
+    [ -d "$policy" ] || continue
+    MAXFREQ=$(cat "$policy/cpuinfo_max_freq" 2>/dev/null)
+    MINFREQ=$(cat "$policy/cpuinfo_min_freq" 2>/dev/null)
+    [ -z "$MAXFREQ" ] && continue
+    [ -z "$MINFREQ" ] && MINFREQ="$MAXFREQ"
 
-# Kryo 470 silver cluster (cpu0-3)
-for i in 0 1 2 3; do
-    p=/sys/devices/system/cpu/cpu$i/cpufreq
-    echo "$SILVER_MAX" > $p/scaling_max_freq
-    echo "$SILVER_MIN" > $p/scaling_min_freq
-    echo "$SILVER_MAX" > $p/scaling_boost_frequencies
-    echo "performance"  > $p/scaling_governor
+    echo "performance" > "$policy/scaling_governor" 2>/dev/null
+    echo "$MAXFREQ" > "$policy/scaling_max_freq" 2>/dev/null
+    echo "$MINFREQ" > "$policy/scaling_min_freq" 2>/dev/null
+    [ -e "$policy/scaling_boost_frequencies" ] && echo "$MAXFREQ" > "$policy/scaling_boost_frequencies" 2>/dev/null
+
+    # schedutil/perf hints when available
+    [ -e "$policy/schedutil/hispeed_freq" ] && echo "$MAXFREQ" > "$policy/schedutil/hispeed_freq" 2>/dev/null
+    [ -e "$policy/schedutil/rtg_boost_freq" ] && echo "$MAXFREQ" > "$policy/schedutil/rtg_boost_freq" 2>/dev/null
+    [ -e "$policy/schedutil/hispeed_load" ] && echo "75" > "$policy/schedutil/hispeed_load" 2>/dev/null
 done
 
-# Kryo 470 gold cluster (cpu4-7)
-for i in 4 5 6 7; do
-    p=/sys/devices/system/cpu/cpu$i/cpufreq
-    echo "$GOLD_MAX" > $p/scaling_max_freq
-    echo "$GOLD_MIN" > $p/scaling_min_freq
-    echo "$GOLD_MAX" > $p/scaling_boost_frequencies
-    echo "performance" > $p/scaling_governor
+# Fallback: per-core cpufreq nodes (some kernels expose controls here)
+for cpu in /sys/devices/system/cpu/cpu[0-9]*; do
+    p="$cpu/cpufreq"
+    [ -d "$p" ] || continue
+    MAXFREQ=$(cat "$p/cpuinfo_max_freq" 2>/dev/null)
+    MINFREQ=$(cat "$p/cpuinfo_min_freq" 2>/dev/null)
+    [ -z "$MAXFREQ" ] && continue
+    [ -z "$MINFREQ" ] && MINFREQ="$MAXFREQ"
+
+    echo "performance" > "$p/scaling_governor" 2>/dev/null
+    echo "$MAXFREQ" > "$p/scaling_max_freq" 2>/dev/null
+    echo "$MINFREQ" > "$p/scaling_min_freq" 2>/dev/null
+    [ -e "$p/scaling_boost_frequencies" ] && echo "$MAXFREQ" > "$p/scaling_boost_frequencies" 2>/dev/null
+    [ -e "$p/schedutil/hispeed_freq" ] && echo "$MAXFREQ" > "$p/schedutil/hispeed_freq" 2>/dev/null
+    [ -e "$p/schedutil/rtg_boost_freq" ] && echo "$MAXFREQ" > "$p/schedutil/rtg_boost_freq" 2>/dev/null
+    [ -e "$p/schedutil/hispeed_load" ] && echo "75" > "$p/schedutil/hispeed_load" 2>/dev/null
 done
 
-# policy0 (Little cluster, Kryo 470 Silver / Cortex-A55)
-p=/sys/devices/system/cpu/cpufreq/policy0
-echo "$SILVER_MAX" > $p/scaling_max_freq
-echo "$SILVER_MIN" > $p/scaling_min_freq
-echo "$SILVER_MAX" > $p/scaling_boost_frequencies
-echo "performance"  > $p/scaling_governor
-echo "$SILVER_MAX" > $p/schedutil/hispeed_freq
-echo "$SILVER_MAX" > $p/schedutil/rtg_boost_freq
-echo "75"             > $p/schedutil/hispeed_load
-
-# policy4 (Big cluster, Kryo 470 Gold / Cortex-A76)
-p=/sys/devices/system/cpu/cpufreq/policy4
-echo "$GOLD_MAX" > $p/scaling_max_freq
-echo "$GOLD_MIN" > $p/scaling_min_freq
-echo "$GOLD_MAX" > $p/scaling_boost_frequencies
-echo "performance" > $p/scaling_governor
-echo "$GOLD_MAX" > $p/schedutil/hispeed_freq
-echo "$GOLD_MAX" > $p/schedutil/rtg_boost_freq
-echo "75"           > $p/schedutil/hispeed_load
-
-# Per-core schedutil, Little cluster (cpu0-3)
-for i in 0 1 2 3; do
-    p=/sys/devices/system/cpu/cpu$i/cpufreq/schedutil
-    echo "$SILVER_MAX" > $p/hispeed_freq
-    echo "$SILVER_MAX" > $p/rtg_boost_freq
-    echo "75"             > $p/hispeed_load
-done
-
-# Per-core schedutil, Big cluster (cpu4-7)
-for i in 4 5 6 7; do
-    p=/sys/devices/system/cpu/cpu$i/cpufreq/schedutil
-    echo "$GOLD_MAX" > $p/hispeed_freq
-    echo "$GOLD_MAX" > $p/rtg_boost_freq
-    echo "75"           > $p/hispeed_load
-done
-
-# CPU set dev
+# CPU set dev (use all available CPUs for max performance)
 set_cpuset() {
+  [ -d "/dev/cpuset/$1" ] || return 0
   for f in cpus effective_cpus; do
-    chmod 644 /dev/cpuset/$1/$f
-    echo "$2" > /dev/cpuset/$1/$f
+    [ -e "/dev/cpuset/$1/$f" ] || continue
+    chmod 644 "/dev/cpuset/$1/$f" 2>/dev/null
+    echo "$CPU_LIST" > "/dev/cpuset/$1/$f" 2>/dev/null
   done
 }
 
-set_cpuset audio-app         "0-2"
-set_cpuset background        "0-7"
-set_cpuset camera-daemon     "0-7"
-set_cpuset foreground        "0-3,4-7"
-set_cpuset foreground/boost  "0-3,4-7"
-set_cpuset game              "0-7"
-set_cpuset gamelite          "0-7"
-set_cpuset restricted        "0-7"
-set_cpuset system-background "0-7"
-set_cpuset top-app           "0-7"
-set_cpuset kernel            "0-3,4-7"
+set_cpuset audio-app
+set_cpuset background
+set_cpuset camera-daemon
+set_cpuset foreground
+set_cpuset foreground/boost
+set_cpuset game
+set_cpuset gamelite
+set_cpuset restricted
+set_cpuset system-background
+set_cpuset top-app
+set_cpuset kernel
 
 # CPU: OC / Schedulers
 for entry in \
@@ -192,20 +178,6 @@ do
     val="${entry##*:}"
     [ -w "$path" ] && echo "$val" > "$path" 2>/dev/null
 done
-
-## Sweet 33w Charger by ExoticGank ##########################
-sh /system/etc/.nth_fc/.fc_main.sh
-ext() 
-{
-    if [ -f ${2} ]; then
-        chmod 0666 ${2}
-        echo ${1} > ${2}
-        chmod 0444 ${2}
-    fi
-}
-
-ext 5500000 /sys/class/power_supply/battery/constant_charge_current_max
-###################################################
 
 
 ## THERMAL SETTINGS ##

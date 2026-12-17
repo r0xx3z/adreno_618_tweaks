@@ -1,105 +1,89 @@
-<h1 align="center">⛩️ Adreno 618 Performance Module ⛩️</h1>
+﻿<h1 align="center">⛩️ Adreno 618 Performance Module ⛩️</h1>
 <p align="center">
   <img src="banner.png" alt="Qualcomm Banner" width="800"/>
 </p>
 
 ---
-# 📌 Overview 📌
 
-This module is specifically designed for devices with an Adreno 618 GPU under the Snapdragon 732G SoC. Its main objective is to maximize graphics performance and reduce system limitations. 
+# 📌 Overview
+
+This module is designed for devices with an **Adreno 618** GPU. Its main objective is to maximize graphics performance and reduce system limitations.
 
 It is optimized for users seeking extreme performance, especially in gaming and graphics-intensive tasks.
 
 ---
 
-# ⚡ Features ⚡
+# ⚡ Features
 
-## GPU/CPU performance boost ⏫
-  
-- Direct adjustments to system parameters to improve efficiency and graphics throughput.
+## 🔥 GPU/CPU performance boost and throttling reduction
 
-## GPU Spoofing 🎭
-
-- It simulates features of higher-end GPUs to unlock hidden functions in games and applications.
-
-## Throttling reduction 🔥
-  
-- It minimizes thermal and power consumption limitations that affect sustained performance.
-
- ## Scheduler optimization 🪛
-  
-- Improves GPU load management for greater FPS stability.
-- Improved gaming experience
-- More stable FPS
-- Less stuttering
-- Better overall responsiveness
+- 🚀 Direct adjustments to system parameters to improve efficiency and graphics throughput.
+- 🧠 Improves CPU/GPU load management for greater FPS stability.
+- 🌡️ Minimizes thermal and power-consumption limitations that affect sustained performance.
+- 🎯 Better overall responsiveness, more stable FPS, and less stuttering.
 
 ---
 
-# Compatibility
+# ✅ Compatibility
 
-| Device                  | Redmi Note 10 Pro                                   |
-| ----------------------- | :---------------------------------------------------------- |
-| SoC     		  | Qualcomm Snapdragon 732G  |
-| GPU     		  | Adreno 618                |
-| OS  | AOSP/HOS/MIUI |
+## 🎯 Supported GPU
+- **Adreno 618**
 
----
+## 📋 Supported processors (SoCs) and example devices
 
-# Module installation ⏬
+| Processor (SoC) | Platform / model | Example devices |
+|---|---|---|
+| Snapdragon 730 | SM7150-AA | Xiaomi Mi 9T / Redmi K20, Samsung Galaxy A71, Samsung Galaxy A80, Lenovo Tab P11 Pro (TB-J706F) |
+| Snapdragon 730G | SM7150-AB | Google Pixel 4a, Xiaomi Mi Note 10 / Mi Note 10 Pro / Mi CC9 Pro, POCO X2, Xiaomi Redmi K30, Samsung Galaxy M51, Motorola One Fusion+ / Motorola One Hyper |
+| Snapdragon 732G | SM7150-AC | Xiaomi Redmi Note 10 Pro / Pro Max (sweet), POCO X3 / POCO X3 NFC, Xiaomi Mi 11 Lite 4G, Motorola Moto G40 Fusion / Moto G60, Qualcomm QRD 732 (reference) |
+| Snapdragon 720G | SM7125 | Xiaomi Redmi Note 9S / Note 9 Pro / Note 9 Pro Max, POCO M2 Pro, Realme 6 Pro / 7 Pro, Samsung Galaxy A52 / A72, Motorola Moto G Stylus (2021) |
+| Snapdragon 7c | SC7180 | Chromebooks and Always Connected PC devices using SC7180 (Adreno 618) |
+| Snapdragon 7c Gen 2 | SC7180P | Chromebooks and Always Connected PC devices using SC7180P (Adreno 618) |
 
-1. Make sure you have:
+> Note: The device list is not exhaustive. Any device using one of the SoCs above (Adreno 618) should be compatible. Confirm your SoC/GPU before flashing.
 
-- Root 
-- Kernel compatible with modifications
-
-2. Flash:
-   
-- Magisk Manager
-- KernelSU/N Manager with Magic Mount
- 
-3. Reboot device 
+## 📱 Supported OS
+- AOSP / HyperOS / MIUI (and other Android ROMs, depending on device support)
 
 ---
 
-## ⚠️ Warnings ⚠️
+## ⚠️ Warnings
 
 This module is focused on maximum performance, not energy efficiency.
 It may increase:
 
-- Temperature
-- Battery consumption
-- _DWYOR (DO WITH YOUR OWN RISK)_
+- 🌡️ Temperature
+- 🔋 Battery consumption
+- ⚡ _DWYOR (DO WITH YOUR OWN RISK)_
 
 ---
 
-## ❗ Recommendations ❗
+## 💡 Recommendations
 
 Use in conjunction with:
 
-- Optimized kernel
+- Meta module 
+- Kernel compatible with modifications
 - Maintain temperature monitoring
 - Hands and brain
 
 ---
 
-## Support 🛠️
+## 🛠️ Support
 
-- Author:[Llorens](https://t.me/Ll0rens)
-- Group:[Miranda's Kernel](https://t.me/mir4ndSupport/49)
-
----
-
-## Credits  🤝
-
-### Testing Team: 
--  @DeltaForce_120FPS
--  @xalexlozanoo
--  @zutto02
--  @iban3z 
--  @Lancit0
--  @LaFlameA1
--  @Jhonatanffd
--  @KudoWIP
+- 👤 Author: [Llorens](https://t.me/Ll0rens)
+- 💬 Group: [Miranda's Kernel](https://t.me/mir4ndSupport/49)
 
 ---
+
+## 🏆 Credits
+
+### 🧪 Testing Team
+- @DeltaForce_120FPS
+- @xalexlozanoo
+- @zutto02
+- @iban3z 
+- @Lancit0
+- @LaFlameA1
+- @Jhonatanffd
+- @KudoWIP

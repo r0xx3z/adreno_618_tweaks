@@ -1,0 +1,65 @@
+﻿name: Build Magisk Module
+
+on:
+  push:
+    branches: [ "**" ]
+    tags: [ "v*" ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Read module metadata
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROP="module.prop"
+          ID=$(grep -E '^id=' "$PROP" | head -n1 | cut -d= -f2- | tr -d '\r')
+          VERSION=$(grep -E '^version=' "$PROP" | head -n1 | cut -d= -f2- | tr -d '\r')
+          VERSION_CODE=$(grep -E '^versionCode=' "$PROP" | head -n1 | cut -d= -f2- | tr -d '\r')
+          [ -n "$ID" ] || { echo "Missing id in module.prop"; exit 1; }
+          [ -n "$VERSION" ] || { echo "Missing version in module.prop"; exit 1; }
+          [ -n "$VERSION_CODE" ] || { echo "Missing versionCode in module.prop"; exit 1; }
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "zip_name=${ID}-${VERSION}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Build module zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ZIP="dist/${{ steps.meta.outputs.zip_name }}"
+
+          # Package Magisk module contents (root of zip = module root)
+          # Exclude git/CI metadata and build artifacts.
+          zip -r9 "$ZIP" . \
+            -x ".git/*" \
+            -x ".github/*" \
+            -x "dist/*" \
+            -x "*.zip" \
+            -x ".gitignore" \
+            -x ".gitattributes"
+
+          echo "Built $ZIP"
+          ls -lh "$ZIP"
+          echo ""
+          echo "Zip contents:"
+          unzip -l "$ZIP" | sed -n '1,120p'
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.meta.outputs.id }}-${{ steps.meta.outputs.version }}
+          path: dist/${{ steps.meta.outputs.zip_name }}
+          if-no-files-found: error

@@ -5,9 +5,11 @@ POSTFSDATA=true
 LATESTARTSERVICE=true
 SKIPUNZIP=1
 
+[ $(getprop ro.system.build.version.sdk) -lt 34 ] && echo "- Android 14+ is required!" && abort
+
 sleep 1
 ui_print "***********************************"
-ui_print "        Adreno GPU Tweaks"
+ui_print "         Adreno GPU Tweaks"
 ui_print "***********************************"
 sleep 1
 ui_print "⣇⣿⠘⣿⣿⣿⡿⡿⣟⣟⢟⢟⢝⠵⡝⣿⡿⢂⣼⣿⣷⣌⠩⡫⡻⣝⠹⢿⣿⣷
@@ -38,12 +40,56 @@ sleep 0.5
 ui_print "- Kernel Version : $(uname -r)"
 sleep 0.1
 ui_print "***********************************"
+
+check_zygisk() {
+  ZYGISK_NEXT_PATH="/data/adb/modules/zygisksu"
+  REZYGISK_PATH="/data/adb/modules/rezygisk"
+
+sleep 0.1
+  ui_print "       ¡ Zygisk Detection !      "
+sleep 0.1
+  ui_print "***********************************"
+sleep 0.1
+
+  ZN_ACTIVE=false; RZ_ACTIVE=false
+  [ -d "$ZYGISK_NEXT_PATH" ] && [ ! -f "$ZYGISK_NEXT_PATH/disable" ] && ZN_ACTIVE=true
+  [ -d "$REZYGISK_PATH" ]    && [ ! -f "$REZYGISK_PATH/disable" ]    && RZ_ACTIVE=true
+  ZYGISK_INSTALLED=false
+  { [ -d "$ZYGISK_NEXT_PATH" ] || [ -d "$REZYGISK_PATH" ]; } && ZYGISK_INSTALLED=true
+
+  if command -v magisk >/dev/null; then
+    ZYGISK_STATUS=$(magisk --sqlite "SELECT value FROM settings WHERE key='zygisk';" 2>/dev/null)
+    if [ "$ZYGISK_STATUS" = "value=1" ]; then
+      ui_print " ✗ Magisk: Built-in Zygisk Enabled!"
+      ui_print " ➤ Disable Native Zygisk in Magisk Settings"
+      ui_print " ➤ ReZygisk / Zygisk Next need it OFF"
+      abort "Installation cancelled: Magisk native Zygisk must be OFF"
+    fi
+  fi
+
+  if $RZ_ACTIVE; then
+    ui_print " ✔ ReZygisk Active    "
+  elif $ZN_ACTIVE; then
+    ui_print " ✔ Zygisk Next Active  "
+  elif $ZYGISK_INSTALLED; then
+    ui_print " ✗ Zygisk Module Disabled!"
+    ui_print " ➤ Enable ReZygisk / Zygisk Next in your root manager"
+    abort "Installation cancelled: Zygisk module disabled"
+  else
+    ui_print " ✗ No Zygisk Module Found!"
+    ui_print " ➤ Install ReZygisk or Zygisk Next       "
+    abort "Installation cancelled: ReZygisk and Zygisk Next were not found"
+  fi
+}
+
+check_zygisk
+
+sleep 0.5
+ui_print "***********************************"
 ui_print "           Installing..."
 ui_print "************         **************"
 sleep 0.2
 ui_print "           *         *"
-
-[ $(getprop ro.system.build.version.sdk) -lt 34 ] && echo "- Android 14+ is required!" && abort
 
 unzip -o "$ZIPFILE" -d "$MODPATH" >&2
   
