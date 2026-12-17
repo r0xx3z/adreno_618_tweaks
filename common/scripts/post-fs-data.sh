@@ -12,43 +12,21 @@ log_msg() {
 : > "$LOG"
 log_msg "post-fs-data start"
 
-# Spoof /proc/cpuinfo without hooking libc in every process.
+# Keep the Adreno 830-class profile available for apps that look for it in
+# /data/local/tmp. Do NOT bind it over /proc/cpuinfo: Qualcomm's HWC reads
+# /proc/cpuinfo at boot and aborts (StrategyImpl::SetNextIdleTime) when the
+# Hardware field no longer matches the device's real SoC.
 if [ -f "$CPUINFO" ]; then
   cp -f "$CPUINFO" "$DST" 2>/dev/null
   chmod 0644 "$DST" 2>/dev/null
-  if mount -o bind "$CPUINFO" /proc/cpuinfo 2>/dev/null; then
-    log_msg "cpuinfo bind OK"
-  else
-    log_msg "cpuinfo bind failed"
-  fi
+  log_msg "cpuinfo profile copied to $DST"
 else
-  log_msg "cpuinfo missing: $CPUINFO"
+  log_msg "cpuinfo profile missing: $CPUINFO"
 fi
 
-# Magisk magic-mounts everything under system/. Both libgsl.so blobs are kept
-# in optional/libgsl/ so they are present in the module but never mounted.
-# Force the ROM's own vendor libgsl back over the mount points: foreign GSL
-# builds abort system_server/bootanimation in QueryIonHeaps() on 618 kernels.
-VENDOR_DEV=$(grep -m1 ' /vendor ' /proc/mounts | cut -d' ' -f1)
-if [ -n "$VENDOR_DEV" ]; then
-  TMP="/data/local/tmp/adreno_vendor_orig"
-  mkdir -p "$TMP" 2>/dev/null
-  if mount -o ro "$VENDOR_DEV" "$TMP" 2>/dev/null; then
-    for bit in lib lib64; do
-      SRC="$TMP/$bit/libgsl.so"
-      [ -f "$SRC" ] || continue
-      if mount -o bind "$SRC" "/vendor/$bit/libgsl.so" 2>/dev/null; then
-        log_msg "restored /vendor/$bit/libgsl.so"
-      else
-        log_msg "restore failed /vendor/$bit/libgsl.so"
-      fi
-    done
-    umount "$TMP" 2>/dev/null
-  else
-    log_msg "vendor mount failed: $VENDOR_DEV"
-  fi
-else
-  log_msg "vendor device not found"
-fi
+# All foreign vendor binaries are stored under optional/ and are never
+# magic-mounted over the ROM's own /vendor libraries. This keeps the module
+# usable across ROMs and avoids ABI/dmabufheap/HWC crashes at boot.
+log_msg "vendor binaries: ROM defaults kept"
 
 log_msg "post-fs-data end"

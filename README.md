@@ -26,8 +26,8 @@ It is optimized for users seeking extreme performance, especially in gaming and 
 
 - 🧩 OpenGL ES and Vulkan queries report an **Adreno 830** identity through Zygisk hooks in app processes only.
 - 🧬 `/proc/cpuinfo` is bind-mounted to an SM8750-AB / Adreno 830-class profile, independent of the ROM.
-- 🛡️ Both `libgsl.so` files are kept in `optional/libgsl/`, but they are **not mounted** over the ROM's driver. `post-fs-data.sh` restores the device's own `/vendor/lib*/libgsl.so` at boot, because foreign GSL blobs crash `system_server` and `bootanimation` in `QueryIonHeaps()` on 618 kernels.
-- 🧬 `adreno_830_cpuinfo` is copied to the module root by `install.sh`, so the `/proc/cpuinfo` bind mount actually survives installation.
+- 🛡️ Both `libgsl.so` files are kept in `optional/libgsl/` and all other vendor GPU blobs in `optional/vendor_blobs/`. None of them are mounted over the ROM's own `/vendor` libraries: foreign GSL/HWC/Vulkan builds crash `system_server`, `bootanimation` and `hwcomposer` on 618 kernels.
+- 🧬 `adreno_830_cpuinfo` is copied to `/data/local/tmp/` for apps that check there. `/proc/cpuinfo` is **not** replaced: Qualcomm HWC parses it at boot and aborts if the real SoC string is hidden.
 
 ---
 
