@@ -22,6 +22,12 @@ It is optimized for users seeking extreme performance, especially in gaming and 
 - 🌡️ Minimizes thermal and power-consumption limitations that affect sustained performance.
 - 🎯 Better overall responsiveness, more stable FPS, and less stuttering.
 
+## 🎭 Adreno 830 identity spoof (Zygisk)
+
+- 🧩 OpenGL ES and Vulkan queries report an **Adreno 830** identity through Zygisk hooks in app processes only.
+- 🧬 `/proc/cpuinfo` is bind-mounted to an SM8750-AB / Adreno 830-class profile, independent of the ROM.
+- 🛡️ Both `libgsl.so` overlays are kept, but the 64-bit binary remains the **stock 618-compatible** driver. The A830 blob is not used as a driver replacement because its ABI/dmabufheap path crashes `system_server` and `bootanimation` on 618 kernels.
+
 ---
 
 # ✅ Compatibility
